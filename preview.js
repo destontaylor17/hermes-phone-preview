@@ -160,8 +160,7 @@ function makeMap(id) {
   const map = L.map(id).setView([30.4243, -87.2170], 13);
   const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
-  const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
-    maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' });
+  const dark = L.layerGroup([L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Tiles &copy; Esri' }), L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: '' })]);
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Tiles &copy; Esri' });
   let on = false;
@@ -195,12 +194,47 @@ function makeMap(id) {
   new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // The grab bar hides the map so the list fills the screen. Tap it again to bring the map back.
+  // The grab bar: tap to show or hide the map, or drag it up or down to set the list height.
   const grab = $('grab');
-  if (grab) grab.onclick = () => {
-    const full = grab.closest('.module').classList.toggle('list-full');
-    grab.setAttribute('aria-expanded', full ? 'false' : 'true');
-    map.invalidateSize();
-  };
+  if (grab) {
+    const mod = grab.closest('.module'), sheet = grab.closest('.sheet');
+    let startY = 0, startH = 0, dragging = false, moved = false, justDragged = false;
+    const setFull = full => {
+      mod.classList.toggle('list-full', full);
+      grab.setAttribute('aria-expanded', full ? 'false' : 'true');
+      map.invalidateSize();
+    };
+    grab.addEventListener('pointerdown', e => {
+      dragging = true; moved = false;
+      startY = e.clientY; startH = sheet.getBoundingClientRect().height;
+      grab.setPointerCapture(e.pointerId);
+    });
+    grab.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dy = e.clientY - startY;
+      if (!moved && Math.abs(dy) < 6) return;
+      moved = true;
+      const top = mod.getBoundingClientRect().height;
+      const h = Math.max(70, Math.min(top, startH - dy));
+      mod.classList.remove('list-full');
+      sheet.style.maxHeight = h + 'px';
+    });
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) return;   // a tap: the click handler does the work
+      justDragged = true;
+      const h = sheet.getBoundingClientRect().height, top = mod.getBoundingClientRect().height;
+      sheet.style.maxHeight = '';
+      setFull(h > top * 0.7);   // dragged most of the way up: the list fills the screen
+    };
+    grab.addEventListener('pointerup', release);
+    grab.addEventListener('pointercancel', release);
+    grab.addEventListener('click', () => {
+      if (justDragged) { justDragged = false; return; }
+      setFull(!mod.classList.contains('list-full'));
+    });
+  }
   new ResizeObserver(() => map.invalidateSize()).observe($(id));
   return map;
 }
@@ -623,6 +657,8 @@ function initWorkOrders() {
       const u = unitOf();
       FIELDS.forEach(([k]) => { inp[k].value = u ? u[k] : ''; });
       cond.value = u ? u.condition_score : '';
+      // A component selected for update is being replaced, so its install date is today.
+      if (u) inp.install_date.value = isoDay(new Date());
     };
     const saveToAsset = () => {
       const u = unitOf();
