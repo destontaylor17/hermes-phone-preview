@@ -791,6 +791,26 @@ function blankUnit(key, label, approach) {
     install_date: '', life_years: '', model: '', equip_type: '', serial_number: '', condition_score: '', edited: null };
 }
 
+// Same naming and order rules as on-prem: controller__2 is the second controller.
+const COMP_INDEX = Object.fromEntries(COMPONENTS.map(([k], i) => [k, i]));
+function groupOf(key) { return key.startsWith('detection_camera') ? 'detection_camera_1' : key.split('__')[0]; }
+function numOf(key) {
+  if (key.startsWith('detection_camera')) return Number(key.split('_').pop());
+  const parts = key.split('__');
+  return parts.length > 1 ? Number(parts[1]) : 1;
+}
+function orderUnits(units) {
+  const apIndex = a => APPROACHES.indexOf(a);
+  const compIndex = k => (k in COMP_INDEX ? COMP_INDEX[k] : 99);
+  return units.slice().sort((a, b) => compIndex(groupOf(a.key)) - compIndex(groupOf(b.key)) ||
+    numOf(a.key) - numOf(b.key) || apIndex(a.approach) - apIndex(b.approach));
+}
+// Adds a component. Always saves a version first (the version holds the list before the add).
+function addUnit(rec, u, changed) {
+  archive(rec, changed);
+  rec.units = orderUnits(rec.units.concat([u]));
+}
+
 function seedAssets() {
   const sites = {};
   SITES.forEach((s, n) => {
@@ -919,11 +939,10 @@ function initAssets() {
         if (saved(before, unitTitle(u) + ' saved.')) { clean(); refresh(); }
       };
       const removeUnit = () => {
-        if (!confirm('Delete ' + u.label + '?')) return;
+        if (!confirm('Delete ' + unitTitle(u) + '? A version of this intersection is saved first.')) return;
         const before = rec.version;
-        const had = FIELDS.some(([k]) => u[k] !== '') || u.condition_score !== '' || (rec.notes[u.uid] || {}).text;
-        if (had) archive(rec, u.label + ' deleted');
-        rec.units.splice(rec.units.indexOf(u), 1);
+        archive(rec, unitTitle(u) + ' deleted');
+        rec.units = rec.units.filter(x => x !== u);
         delete rec.notes[u.uid];
         if (!saved(before, u.label + ' deleted.')) return;
         dirty.delete('unit:' + u.uid);
@@ -941,31 +960,64 @@ function initAssets() {
         readOnly ? '' : h('button', { class: 'gold wide', type: 'button', onclick: saveUnit }, 'Save'),
         notesBlock(u.uid, unitTitle(u), mark),
         h('h4', {}, 'Photos and PDFs'), photoPart,
-        !readOnly && u.custom ? h('button', { class: 'danger wide', type: 'button', onclick: removeUnit }, 'Delete ' + u.label) : '');
+        !readOnly ? h('button', { class: 'danger wide', type: 'button', onclick: removeUnit }, 'Delete ' + unitTitle(u)) : '');
       refresh();
       return box;
     }
 
     const cards = h('div', {}, ...shown.units.map(card));
     const isDet = u => u.key.startsWith('detection_camera');
+
+    // Add a component from the list. Adding always saves a version first.
+    function addComponent(key, ap) {
+      if (!okToLeave()) return;
+      const comp = COMPONENTS.find(x => x[0] === key);
+      const approach = comp[2] ? ap : '';
+      const same = rec.units.filter(u => groupOf(u.key) === key && u.approach === approach);
+      const hasBase = same.some(u => u.key === key);
+      const newKey = hasBase ? key + '__' + (Math.max(...same.map(u => numOf(u.key))) + 1) : key;
+      const n = numOf(newKey);
+      const label = n > 1 ? comp[1] + ' ' + n : comp[1];
+      const u = Object.assign(blankUnit(newKey, label, approach), { custom: true });
+      const before = rec.version;
+      addUnit(rec, u, unitTitle(u) + ' added');
+      if (!saved(before, unitTitle(u) + ' added.')) return;
+      showSite(s);
+    }
+
+    let addArea = '';
     if (!readOnly) {
-      const add = h('button', { class: 'alt wide add', type: 'button', onclick: () => {
-        const n = Math.max(...rec.units.filter(isDet).map(u => Number(u.key.split('_').pop()))) + 1;
+      const comps = COMPONENTS.filter(([k]) => !k.startsWith('detection_camera'));
+      const typeSel = h('select', {}, ...comps.map(([k, l]) => h('option', { value: k }, l)));
+      const apSel = h('select', {}, ...APPROACHES.map(a => h('option', { value: a }, a + ' · ' + APPROACH_FULL[a])));
+      const apWrap = field('Approach', apSel);
+      const syncApproach = () => {
+        const c = COMPONENTS.find(x => x[0] === typeSel.value);
+        apWrap.style.display = c && c[2] ? '' : 'none';
+      };
+      typeSel.onchange = syncApproach;
+      syncApproach();
+      const addDet = h('button', { class: 'alt wide add', type: 'button', onclick: () => {
+        if (!okToLeave()) return;
+        const n = Math.max(0, ...rec.units.filter(isDet).map(u => numOf(u.key))) + 1;
         const u = Object.assign(blankUnit('detection_camera_' + n, 'Detection Camera ' + n, ''), { custom: true });
-        rec.units.splice(rec.units.map(isDet).lastIndexOf(true) + 1, 0, u);
-        if (!save()) return;
-        const c = card(u);
-        c.open = true;
-        add.before(c);
-        notify(u.label + ' added.');
+        const before = rec.version;
+        addUnit(rec, u, 'Detection Camera ' + n + ' added');
+        if (!saved(before, 'Detection Camera ' + n + ' added.')) return;
+        showSite(s);
       } }, '+ Add detection camera');
-      cards.children[shown.units.map(isDet).lastIndexOf(true)].after(add);
+      addArea = h('div', { class: 'panel' }, h('h3', {}, 'Add a component'),
+        h('div', { class: 'small' }, 'Pick from the list. Adding or deleting saves a version.'),
+        field('Component', typeSel), apWrap,
+        h('button', { class: 'gold wide', type: 'button', onclick: () => addComponent(typeSel.value, apSel.value) }, '+ Add'),
+        addDet);
     }
 
     drawVersions();
     openDetail(s.name, vbar,
       h('div', { class: 'small idline' }, 'Site ID ' + s.id + '  |  ' + s.lat.toFixed(6) + ', ' + s.lon.toFixed(6)),
       cards,
+      addArea,
       h('div', { class: 'panel' }, h('h3', {}, 'Overall Notes'), notesBlock(OVERALL, 'this intersection'),
         h('h4', {}, 'Photos and PDFs'), photoBlock('am:' + s.id + ':' + OVERALL, s.name, { pdf: true, readOnly })));
     if (readOnly) $('detail').querySelectorAll('.body input, .body select, .body textarea').forEach(e => { if (!e.closest('.vbar')) e.disabled = true; });
