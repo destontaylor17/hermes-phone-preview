@@ -4,37 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Work Order Management (sample)</title>
-<script src="preview-theme.js"></script>
+<script src="preview-theme.js?v=3"></script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="preview.css?v=3">
 </head>
 <body>
 <div class="module">
   <div class="sample-banner">SAMPLE DATA ONLY</div>
   <header class="bar">
     <strong>Work Order Management</strong>
-    <span><a href="index.html">Back to Modules</a></span>
+    <label class="theme-switch" title="Dark mode">&#9790;<input type="checkbox" id="themeToggle" aria-label="Dark mode"><span class="track"></span></label>
+    <a href="index.html">Back to Modules</a>
   </header>
   <div class="mapwrap"><div id="map"></div></div>
   <div class="sheet">
-    <div class="grab"></div>
+    <button type="button" class="grab" id="grab" aria-label="Make the list taller or shorter" aria-expanded="false"></button>
     <div class="tools">
-      <select id="status">
-        <option value="All">All open and closed</option>
-        <option value="Open">Open</option>
-        <option value="In progress">In progress</option>
-        <option value="Resolved">Resolved</option>
-        <option value="Deleted">Deleted</option>
-      </select>
-      <input id="search" placeholder="Search title or ID">
+      <select id="status" aria-label="Status"></select>
+      <input id="search" placeholder="Search" aria-label="Search work orders">
+      <button type="button" class="gold" id="newBtn">+ New</button>
     </div>
+    <div id="chips" class="chips"></div>
     <div id="list" class="list"></div>
   </div>
 </div>
 <div id="detail" class="detail"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="preview.js"></script>
+<script src="preview.js?v=3"></script>
 <script>initWorkOrders();</script>
 </body>
 </html>

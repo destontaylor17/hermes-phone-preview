@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home - HERMES</title>
-<script src="preview-theme.js"></script>
+<script src="preview-theme.js?v=3"></script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,800;1,800&display=swap" rel="stylesheet">
 <style>
 /* Same design as the on-prem home page (main.py), with tighter spacing for a phone. */
@@ -32,6 +32,9 @@ main { padding: 18px 16px; max-width: 1100px; margin: auto; }
 .card h2 { font-size: 17px; margin: 0 0 6px; text-transform: uppercase; color: #0f2a52; }
 .card p { margin: 0 0 12px; font-size: 14px; color: #5a6b82; }
 .badge { font-size: 11px; background: #e6edf6; color: #0f2a52; padding: 3px 9px; border-radius: 10px; }
+.local { font-size: 12px; color: #5a6b82; margin: 22px 0 0; text-align: center; }
+.local button { font: inherit; background: none; border: 0; color: inherit; text-decoration: underline; padding: 12px 4px; cursor: pointer; }
+html.dark .local { color: #9fb0c7; }
 html.dark body { background: #121821; color: #e4eaf3; }
 html.dark .top { background: #0b1017; }
 html.dark .card { background: #1b2430; border-color: #4a5d78; }
@@ -62,6 +65,23 @@ html.dark .icon { color: #f5b800; }
     <p>Track signal issues, assignments, and resolutions.</p>
     <span class="badge">Active</span>
   </a>
-</div></main>
+</div>
+<p class="local">Test changes are saved only on this phone. <button type="button" id="reset">Reset sample data</button></p>
+</main>
+<script>
+document.getElementById('reset').onclick = () => {
+  if (!confirm('Erase your test changes and photos on this phone and start over?')) return;
+  try { ['hermesPreviewOrders', 'hermesPreviewAssets'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing saved */ }
+  const done = () => alert('Sample data reset.');
+  const r = indexedDB.open('hermesPreviewFiles', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' });
+  r.onerror = done;
+  r.onsuccess = () => {
+    const tx = r.result.transaction('files', 'readwrite');
+    tx.objectStore('files').clear();
+    tx.oncomplete = tx.onerror = () => { r.result.close(); done(); };
+  };
+};
+</script>
 </body>
 </html>
