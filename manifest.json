@@ -1,0 +1,10 @@
+{
+  "name": "HERMES Preview",
+  "short_name": "HERMES",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f2a52",
+  "theme_color": "#0f2a52",
+  "icons": [{ "src": "hermes_logo.png", "sizes": "any", "type": "image/png" }]
+}
