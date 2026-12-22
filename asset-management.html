@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Management (sample)</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="preview.css">
+</head>
+<body>
+<div class="module">
+  <div class="sample-banner">SAMPLE DATA ONLY</div>
+  <header class="bar">
+    <strong>Asset Management</strong>
+    <span><a href="index.html">Back to Modules</a></span>
+  </header>
+  <div class="mapwrap"><div id="map"></div></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="tools">
+      <input id="search" placeholder="Search intersections by name or ID">
+    </div>
+    <div id="list" class="list"></div>
+  </div>
+</div>
+<div id="detail" class="detail"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="preview.js"></script>
+<script>initAssets();</script>
+</body>
+</html>

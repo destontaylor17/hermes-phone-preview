@@ -1,0 +1,55 @@
+/* HERMES phone preview (sample data only). Navy #0f2a52, gold #f5b800, Montserrat. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: Montserrat, Arial, sans-serif; background: #eef2f7; color: #0f2a52; }
+.sample-banner { background: #f5b800; color: #0f2a52; font-size: 12px; font-weight: 800; text-align: center; padding: 5px; }
+header.bar { background: #0f2a52; color: #fff; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+header.bar strong { font-size: 15px; }
+header.bar a { color: #f5b800; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.sync { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+.sync .tick { width: 16px; height: 16px; border-radius: 50%; background: #2e7d32; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+
+/* Home screen */
+.home { padding: 18px 14px; }
+.home h1 { font-size: 22px; margin: 6px 0 2px; }
+.home .sub { font-size: 13px; color: #55657d; margin-bottom: 16px; }
+.tile { display: block; background: #fff; border-radius: 12px; padding: 18px 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); text-decoration: none; color: #0f2a52; border-left: 6px solid #f5b800; }
+.tile h2 { margin: 0 0 4px; font-size: 17px; }
+.tile p { margin: 0; font-size: 13px; color: #55657d; }
+
+/* Module pages: map fills the screen, list sits in a sheet at the bottom */
+.module { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
+.module .mapwrap { flex: 1 1 auto; position: relative; min-height: 0; }
+#map { position: absolute; inset: 0; }
+.sheet { flex: 0 0 auto; background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.2); max-height: 46%; display: flex; flex-direction: column; }
+.sheet .grab { width: 44px; height: 5px; border-radius: 3px; background: #c5cfdd; margin: 6px auto 4px; }
+.sheet .tools { display: flex; gap: 6px; padding: 4px 10px 8px; }
+.sheet .tools input, .sheet .tools select { flex: 1; font: inherit; padding: 8px; border: 1px solid #0f2a52; border-radius: 6px; min-width: 0; }
+.sheet .list { overflow-y: auto; padding: 0 8px 10px; }
+.item { display: flex; gap: 10px; align-items: center; padding: 10px 6px; border-bottom: 1px solid #e3e9f2; }
+.item .pin { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 14px; background: #f5b800; border: 2px solid #0f2a52; }
+.item .pin.done { background: #2e7d32; }
+.item .txt { min-width: 0; }
+.item .t { font-size: 14px; font-weight: 600; }
+.item .s { font-size: 12px; color: #55657d; }
+
+/* Detail screen (opens over the map) */
+.detail { position: fixed; inset: 0; background: #eef2f7; overflow-y: auto; display: none; z-index: 900; }
+.detail.open { display: block; }
+.detail .top { background: #0f2a52; color: #fff; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 2; }
+.detail .top button { background: #f5b800; color: #0f2a52; border: 0; border-radius: 6px; padding: 7px 12px; font: inherit; font-weight: 700; }
+.detail .body { padding: 10px; }
+.panel { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.panel h3 { margin: 0 0 6px; font-size: 15px; }
+.panel .meta { font-size: 12px; color: #55657d; margin-bottom: 6px; }
+.vbar { background: #fff; border: 2px solid #0f2a52; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.vbar label { font-size: 12px; color: #55657d; display: block; margin-bottom: 4px; }
+.vbar select { width: 100%; font: inherit; padding: 8px; border-radius: 6px; border: 1px solid #0f2a52; }
+.tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 10px; background: #f5b800; color: #0f2a52; margin-right: 4px; }
+.tag.done { background: #2e7d32; color: #fff; }
+.tag.del { background: #a40000; color: #fff; }
+.unit .row { font-size: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.unit .row span { color: #55657d; font-size: 12px; }
+.note { font-size: 12px; color: #55657d; margin-top: 8px; }
+.btn { display: inline-block; border: 0; border-radius: 6px; padding: 8px 12px; background: #0f2a52; color: #fff; font: inherit; font-weight: 600; margin-top: 6px; }
+.btn.red { background: #a40000; }
