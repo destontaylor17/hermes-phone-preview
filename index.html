@@ -3,18 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HERMES Phone Preview (sample data)</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="preview.css">
+<title>Home - HERMES</title>
+<script src="preview-theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+/* Same design as the on-prem home page (main.py), with tighter spacing for a phone. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Montserrat', sans-serif; background: #f3f6fa; color: #0f2a52; }
+.sample-banner { background: #f5b800; color: #0f2a52; font-size: 12px; font-weight: 800; text-align: center; padding: 5px; }
+.top { position: relative; background: #fff; padding: 40px 14px 12px; text-align: center; border-bottom: 4px solid #f5b800; }
+.logo { display: block; margin: 0 auto; max-height: 260px; max-width: 100%; }
+.theme-switch { position: absolute; top: 12px; right: 14px; font-size: 12px; display: inline-flex;
+                align-items: center; gap: 8px; cursor: pointer; color: #0f2a52; }
+.theme-switch input { position: absolute; opacity: 0; }
+.theme-switch .track { width: 38px; height: 20px; background: #9aa9bb; border-radius: 20px; position: relative; }
+.theme-switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+                              background: #fff; border-radius: 50%; transition: left .2s; }
+.theme-switch input:checked + .track { background: #f5b800; }
+.theme-switch input:checked + .track::after { left: 20px; }
+.band { background: #0f2a52; color: #fff; padding: 8px 16px; font-size: 13px; letter-spacing: .4px; }
+main { padding: 18px 16px; max-width: 1100px; margin: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.card { background: #fff; border: 2px solid #0f2a52; border-radius: 10px; padding: 18px;
+        text-decoration: none; color: inherit; display: block; }
+.card:hover, .card:active { border-color: #f5b800; box-shadow: 0 4px 12px rgba(15, 42, 82, .18); }
+.icon { width: 44px; height: 44px; color: #0f2a52; margin-bottom: 10px; }
+.icon svg { width: 44px; height: 44px; }
+.card h2 { font-size: 17px; margin: 0 0 6px; text-transform: uppercase; color: #0f2a52; }
+.card p { margin: 0 0 12px; font-size: 14px; color: #5a6b82; }
+.badge { font-size: 11px; background: #e6edf6; color: #0f2a52; padding: 3px 9px; border-radius: 10px; }
+html.dark body { background: #121821; color: #e4eaf3; }
+html.dark .top { background: #0b1017; }
+html.dark .card { background: #1b2430; border-color: #4a5d78; }
+html.dark .card h2, html.dark .theme-switch { color: #e4eaf3; }
+html.dark .card p { color: #9fb0c7; }
+html.dark .badge { background: #2a3648; color: #e4eaf3; }
+/* On-prem leaves the icons navy in dark mode, where they are hard to see. */
+html.dark .icon { color: #f5b800; }
+</style>
 </head>
 <body>
 <div class="sample-banner">SAMPLE DATA ONLY</div>
-<header class="bar"><strong>HERMES</strong><span style="font-size:12px">Escambia-Santa Rosa ATMS</span></header>
-<div class="home">
-  <h1>Modules</h1>
-  <div class="sub">Choose a module to open it.</div>
-  <a class="tile" href="work-orders.html"><h2>Work Order Management</h2><p>Map, work order list, and deleted orders</p></a>
-  <a class="tile" href="asset-management.html"><h2>Asset Management</h2><p>Map, intersection list, and asset records</p></a>
-</div>
+<header class="top">
+  <label class="theme-switch"><span>Dark mode</span><input type="checkbox" id="themeToggle"><span class="track"></span></label>
+  <img class="logo" src="hermes_logo.png" alt="HERMES - Escambia-Santa Rosa ATMS">
+</header>
+<div class="band">ATMS Operations Platform</div>
+<main><div class="grid">
+  <a class="card" href="asset-management.html">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div>
+    <h2>Asset Management</h2>
+    <p>Equipment age, condition, photos and PDFs by intersection.</p>
+    <span class="badge">Active</span>
+  </a>
+  <a class="card" href="work-orders.html">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-2.4z"/></svg></div>
+    <h2>Work Order Management</h2>
+    <p>Track signal issues, assignments, and resolutions.</p>
+    <span class="badge">Active</span>
+  </a>
+</div></main>
 </body>
 </html>
