@@ -974,10 +974,18 @@ function initAssets() {
       const comp = COMPONENTS.find(x => x[0] === key);
       const approach = comp[2] ? ap : '';
       const same = rec.units.filter(u => groupOf(u.key) === key && u.approach === approach);
-      const hasBase = same.some(u => u.key === key);
-      const newKey = hasBase ? key + '__' + (Math.max(...same.map(u => numOf(u.key))) + 1) : key;
-      const n = numOf(newKey);
-      const label = n > 1 ? comp[1] + ' ' + n : comp[1];
+      let newKey, label;
+      if (key === 'detection_camera_1') {
+        // Detection cameras are numbered 1, 2, 3 ...
+        const n = Math.max(0, ...rec.units.filter(isDet).map(u => numOf(u.key))) + 1;
+        newKey = 'detection_camera_' + n;
+        label = 'Detection Camera ' + n;
+      } else {
+        const hasBase = same.some(u => u.key === key);
+        newKey = hasBase ? key + '__' + (Math.max(...same.map(u => numOf(u.key))) + 1) : key;
+        const n = numOf(newKey);
+        label = n > 1 ? comp[1] + ' ' + n : comp[1];
+      }
       const u = Object.assign(blankUnit(newKey, label, approach), { custom: true });
       const before = rec.version;
       addUnit(rec, u, unitTitle(u) + ' added');
@@ -987,8 +995,8 @@ function initAssets() {
 
     let addArea = '';
     if (!readOnly) {
-      const comps = COMPONENTS.filter(([k]) => !k.startsWith('detection_camera'));
-      const typeSel = h('select', {}, ...comps.map(([k, l]) => h('option', { value: k }, l)));
+      const typeSel = h('select', {}, ...COMPONENTS.map(([k, l]) => h('option', { value: k },
+        k === 'detection_camera_1' ? 'Detection Camera' : l)));
       const apSel = h('select', {}, ...APPROACHES.map(a => h('option', { value: a }, a + ' · ' + APPROACH_FULL[a])));
       const apWrap = field('Approach', apSel);
       const syncApproach = () => {
@@ -997,20 +1005,10 @@ function initAssets() {
       };
       typeSel.onchange = syncApproach;
       syncApproach();
-      const addDet = h('button', { class: 'alt wide add', type: 'button', onclick: () => {
-        if (!okToLeave()) return;
-        const n = Math.max(0, ...rec.units.filter(isDet).map(u => numOf(u.key))) + 1;
-        const u = Object.assign(blankUnit('detection_camera_' + n, 'Detection Camera ' + n, ''), { custom: true });
-        const before = rec.version;
-        addUnit(rec, u, 'Detection Camera ' + n + ' added');
-        if (!saved(before, 'Detection Camera ' + n + ' added.')) return;
-        showSite(s);
-      } }, '+ Add detection camera');
       addArea = h('div', { class: 'panel' }, h('h3', {}, 'Add a component'),
         h('div', { class: 'small' }, 'Pick from the list. Adding or deleting saves a version.'),
         field('Component', typeSel), apWrap,
-        h('button', { class: 'gold wide', type: 'button', onclick: () => addComponent(typeSel.value, apSel.value) }, '+ Add'),
-        addDet);
+        h('button', { class: 'gold wide', type: 'button', onclick: () => addComponent(typeSel.value, apSel.value) }, '+ Add'));
     }
 
     drawVersions();
