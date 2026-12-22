@@ -32,7 +32,9 @@ input:disabled, select:disabled, textarea:disabled { opacity: .75; }
 .basemap { background: #fff; color: #0f2a52; border: 2px solid #0f2a52; border-radius: 6px; padding: 9px 10px; font: 600 13px Montserrat, Arial, sans-serif; display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .basemap input { width: 18px; height: 18px; margin: 0; }
 .sheet { flex: 0 0 auto; background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.2); max-height: 48%; display: flex; flex-direction: column; z-index: 1; }
-.sheet.tall { max-height: 85%; }
+/* Grab bar: tap to hide the map so the list fills the screen */
+.module.list-full .mapwrap { display: none; }
+.module.list-full .sheet { max-height: none; flex: 1 1 auto; border-radius: 0; box-shadow: none; }
 .grab { background: none; min-height: 24px; padding: 0; flex: 0 0 24px; }
 .grab::after { content: ''; display: block; width: 44px; height: 5px; border-radius: 3px; background: #9aa9bb; margin: auto; }
 .tools { display: flex; gap: 6px; padding: 0 10px 8px; }
@@ -128,3 +130,9 @@ html.dark button.alt, html.dark .chip { background: #2a3648; color: #e4eaf3; }
 html.dark .chip.on { background: #f5b800; color: #0f2a52; }
 html.dark .late { color: #ff8a8a; }
 html.dark .basemap { background: #1b2430; color: #e4eaf3; border-color: #4a5d78; }
+
+/* Sync label (same look as on-prem) */
+.sync-ind { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; flex: 0 0 auto; }
+.sync-ind svg { display: block; }
+.sync-ind.spin svg { animation: hermes-spin 1s linear infinite; }
+@keyframes hermes-spin { to { transform: rotate(360deg); } }

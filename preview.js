@@ -102,8 +102,13 @@ function loadState(key, seed) {
 }
 
 function storeState(key, state) {
-  try { localStorage.setItem(key, JSON.stringify(state)); return true; }
-  catch (e) { notify('This phone would not save the change. Turn off private browsing and try again.', true); return false; }
+  setSync('busy');
+  try { localStorage.setItem(key, JSON.stringify(state)); setSync('ok'); return true; }
+  catch (e) {
+    setSync('warn');
+    notify('This phone would not save the change. Turn off private browsing and try again.', true);
+    return false;
+  }
 }
 
 // Photos and PDFs are too large for the simple storage above, so they use the browser's database.
@@ -155,13 +160,20 @@ function makeMap(id) {
   const map = L.map(id).setView([30.4243, -87.2170], 13);
   const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
+  const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
+    maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' });
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Tiles &copy; Esri' });
   let on = false;
   try { on = localStorage.getItem(KEY) === '1'; } catch (e) { /* not saved */ }
+  let base = null;
+  // Satellite when chosen; otherwise a dark map in dark mode and a street map in light mode.
   const show = () => {
-    map.removeLayer(on ? street : sat);
-    (on ? sat : street).addTo(map);
+    const want = on ? sat : (document.documentElement.classList.contains('dark') ? dark : street);
+    if (want === base) return;
+    if (base) map.removeLayer(base);
+    want.addTo(map);
+    base = want;
   };
   const Toggle = L.Control.extend({
     options: { position: 'bottomleft' },
@@ -180,12 +192,14 @@ function makeMap(id) {
   });
   map.addControl(new Toggle());
   show();
+  new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-  // The bar at the top of the list makes the list taller or shorter.
+  // The grab bar hides the map so the list fills the screen. Tap it again to bring the map back.
   const grab = $('grab');
   if (grab) grab.onclick = () => {
-    const tall = grab.closest('.sheet').classList.toggle('tall');
-    grab.setAttribute('aria-expanded', tall ? 'true' : 'false');
+    const full = grab.closest('.module').classList.toggle('list-full');
+    grab.setAttribute('aria-expanded', full ? 'false' : 'true');
+    map.invalidateSize();
   };
   new ResizeObserver(() => map.invalidateSize()).observe($(id));
   return map;
@@ -417,6 +431,41 @@ function photoBlock(owner, siteName, opts) {
       camInput, picker));
 }
 
+function unitTitle(u) { return u.approach ? u.label + ' · ' + APPROACH_FULL[u.approach] : u.label; }
+
+// A new version is made only when something already filled in is changed or cleared.
+// Filling in an empty box, and adding photos, do not make one.
+function archive(rec, changed) {
+  rec.history.unshift({ version: rec.version, replaced: new Date().toISOString(), by: ME, changed,
+    state: copy({ units: rec.units, notes: rec.notes }) });
+  rec.version += 1;
+  rec.since = new Date().toISOString();
+}
+
+
+
+// Sync label, same look as on-prem. On the phone, "Synced" means saved on this phone.
+// Nothing is sent to the cloud yet, so the tooltip says so.
+const SYNC_ICON = {
+  ok: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2e7d32"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  busy: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="#f5b800" stroke-width="2.4" stroke-linecap="round" d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path fill="#f5b800" d="M18 2.5v7h-7z"/><path fill="#f5b800" d="M6 21.5v-7h7z"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f5b800"/><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="800" fill="#0f2a52">!</text></svg>',
+};
+const SYNC_STATE = {
+  ok: ['ok', 'Synced', 'Saved on this phone. Cloud sync is not connected in this preview.'],
+  busy: ['spin', 'Syncing', 'Saving on this phone.'],
+  warn: ['warn', 'Not synced', 'This phone would not save. Check private browsing and try again.'],
+};
+function setSync(kind) {
+  const slot = document.getElementById('syncSlot');
+  if (!slot) return;
+  const [cls, label, detail] = SYNC_STATE[kind];
+  slot.className = 'sync-ind ' + cls;
+  slot.title = detail;
+  slot.setAttribute('aria-label', label + '. ' + detail);
+  slot.innerHTML = SYNC_ICON[kind] + '<span class="sync-text">' + label + '</span>';
+}
+
 // ================= Work Order Management =================
 
 const WO_KEY = 'hermesPreviewOrders';
@@ -438,6 +487,7 @@ function seedOrders() {
 }
 
 function initWorkOrders() {
+  setSync('ok');
   const state = loadState(WO_KEY, seedOrders);
   const map = makeMap('map');
   const layer = L.layerGroup().addTo(map);
@@ -557,6 +607,48 @@ function initWorkOrders() {
     watch('new', Object.values(i));
   }
 
+  // After a resolution is written, the tech can update the component it was about.
+  // Replacing a filled-in value keeps a version of the intersection, the same as Asset Management.
+  function assetPanel(o) {
+    const am = loadState(AM_KEY, seedAssets);
+    const rec = am.sites[o.site];
+    const sel = mkSelect(rec.units.map(u => [u.uid, unitTitle(u)]), '', 'Choose a component (or skip)');
+    const inp = {};
+    FIELDS.forEach(([k, label, type]) => {
+      inp[k] = type === 'number' ? h('input', { type, inputmode: 'decimal', min: '0', step: 'any' }) : h('input', { type });
+    });
+    const cond = mkSelect(SCORES, '');
+    const unitOf = () => rec.units.find(u => u.uid === sel.value);
+    sel.onchange = () => {
+      const u = unitOf();
+      FIELDS.forEach(([k]) => { inp[k].value = u ? u[k] : ''; });
+      cond.value = u ? u.condition_score : '';
+    };
+    const saveToAsset = () => {
+      const u = unitOf();
+      if (!u) return notify('Choose a component first.', true);
+      const next = { condition_score: cond.value };
+      const names = { condition_score: 'Condition' };
+      FIELDS.forEach(([k, l]) => { next[k] = inp[k].value.trim(); names[k] = l; });
+      const changes = Object.keys(next).map(k => ({ k, l: names[k], a: u[k], b: next[k] })).filter(c => c.a !== c.b);
+      if (!changes.length) return notify('Nothing changed.');
+      const replaced = changes.filter(c => c.a !== '');
+      if (replaced.length) archive(rec, unitTitle(u) + ': ' + replaced.map(c => c.l + ": '" + c.a + "' -> '" + c.b + "'").join('; '));
+      changes.forEach(c => { u[c.k] = c.b; });
+      u.edited = { by: ME, at: new Date().toISOString() };
+      if (!storeState(AM_KEY, am)) return;
+      log(o, 'Asset updated', unitTitle(u) + ' at ' + siteOf(o.site).name);
+      save();
+      notify('Asset updated' + (replaced.length ? '. New version v' + rec.version + ' created.' : '.'));
+      showOrder(o);
+    };
+    return h('div', { class: 'panel' }, h('h3', {}, 'Update an asset from this order'),
+      h('div', { class: 'small' }, 'Changes to filled-in fields are kept as a new version in Asset Management.'),
+      field('Component', sel),
+      h('div', { class: 'fields' }, ...FIELDS.map(([k, l]) => field(l, inp[k])), field('Condition (0–5)', cond)),
+      h('button', { class: 'gold wide', type: 'button', onclick: saveToAsset }, 'Save to asset'));
+  }
+
   function showOrder(o) {
     const s = siteOf(o.site);
     const i = {
@@ -589,7 +681,7 @@ function initWorkOrders() {
       });
       if (!save()) return;
       clean();
-      refresh();
+      showOrder(o);
       notify('Saved.');
     };
     const note = h('textarea', { rows: 2, placeholder: 'Add an update, site visit, or finding' });
@@ -601,7 +693,8 @@ function initWorkOrders() {
           field('Assigned to', i.assigned), field('Due date', i.due)),
         field('Description', i.description), field('Resolution', i.resolution),
         h('button', { class: 'gold wide', type: 'button', onclick: saveOrder }, 'Save changes')),
-      h('div', { class: 'panel' }, h('h3', {}, 'Photos'),
+      (o.resolution ? assetPanel(o) : ''),
+    h('div', { class: 'panel' }, h('h3', {}, 'Photos'),
         photoBlock('wo:' + o.id, s.name, { onChange: (a, d) => { log(o, a, d); save(); refresh(); } })),
       h('div', { class: 'panel' }, h('h3', {}, 'Add an update'), note,
         h('button', { class: 'alt wide', type: 'button', onclick: () => {
@@ -672,23 +765,13 @@ function seedAssets() {
 }
 
 function initAssets() {
+  setSync('ok');
   const state = loadState(AM_KEY, seedAssets);
   const map = makeMap('map');
   const layer = L.layerGroup().addTo(map);
   const save = () => storeState(AM_KEY, state);
   const icon = L.divIcon({ className: '', iconSize: [14, 30], iconAnchor: [7, 15],
     html: '<div class="sig"><i class="r"></i><i class="y"></i><i class="g"></i></div>' });
-
-  // A new version is made only when something already filled in is changed or cleared.
-  // Filling in an empty box, and adding photos, do not make one.
-  function archive(rec, changed) {
-    rec.history.unshift({ version: rec.version, replaced: new Date().toISOString(), by: ME, changed,
-      state: copy({ units: rec.units, notes: rec.notes }) });
-    rec.version += 1;
-    rec.since = new Date().toISOString();
-  }
-
-  const title = u => u.approach ? u.label + ' · ' + APPROACH_FULL[u.approach] : u.label;
 
   function ageText(u) {
     if (!u.install_date) return 'Age: enter install date';
@@ -776,10 +859,10 @@ function initAssets() {
         if (!changes.length) { clean(); return notify('Nothing changed.'); }
         const before = rec.version;
         const replaced = changes.filter(c => c.a !== '');
-        if (replaced.length) archive(rec, title(u) + ': ' + replaced.map(c => c.l + ": '" + c.a + "' -> '" + c.b + "'").join('; '));
+        if (replaced.length) archive(rec, unitTitle(u) + ': ' + replaced.map(c => c.l + ": '" + c.a + "' -> '" + c.b + "'").join('; '));
         changes.forEach(c => { u[c.k] = c.b; });
         u.edited = { by: ME, at: new Date().toISOString() };
-        if (saved(before, title(u) + ' saved.')) { clean(); refresh(); }
+        if (saved(before, unitTitle(u) + ' saved.')) { clean(); refresh(); }
       };
       const removeUnit = () => {
         if (!confirm('Delete ' + u.label + '?')) return;
@@ -796,13 +879,13 @@ function initAssets() {
 
       const box = h('details', { class: 'panel unit' });
       const body = h('div', { class: 'unit-body' });
-      box.append(h('summary', {}, h('div', { class: 'unit-name' }, h('strong', {}, title(u)), sub), unsaved, cond), body);
+      box.append(h('summary', {}, h('div', { class: 'unit-name' }, h('strong', {}, unitTitle(u)), sub), unsaved, cond), body);
       const photoPart = photoBlock('am:' + s.id + ':' + u.uid, s.name,
         { pdf: true, readOnly, onCount: n => { photos = n; refresh(); } });
       body.append(grid,
         by,
         readOnly ? '' : h('button', { class: 'gold wide', type: 'button', onclick: saveUnit }, 'Save'),
-        notesBlock(u.uid, title(u), mark),
+        notesBlock(u.uid, unitTitle(u), mark),
         h('h4', {}, 'Photos and PDFs'), photoPart,
         !readOnly && u.custom ? h('button', { class: 'danger wide', type: 'button', onclick: removeUnit }, 'Delete ' + u.label) : '');
       refresh();
