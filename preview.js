@@ -194,45 +194,63 @@ function makeMap(id) {
   new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // The grab bar hides the map so the list fills the screen. Tap it again to bring the map back.
-  // The grab bar: tap to show or hide the map, or drag it up or down to set the list height.
+  // The grab bar has three positions: split (default), full list and full map.
+  // Tap it: split goes to full list; full list or full map goes back to split.
+  // Drag it up to reach the full list, or down to reach the full map.
+  // Drag it back near where it started to return to split.
   const grab = $('grab');
   if (grab) {
     const mod = grab.closest('.module'), sheet = grab.closest('.sheet');
-    let startY = 0, startH = 0, dragging = false, moved = false, justDragged = false;
-    const setFull = full => {
-      mod.classList.toggle('list-full', full);
-      grab.setAttribute('aria-expanded', full ? 'false' : 'true');
+    let state = 'split', startY = 0, startH = 0, dragging = false, moved = false, justDragged = false;
+    const showState = s => {
+      mod.classList.remove('state-list', 'state-map');
+      if (s !== 'split') mod.classList.add('state-' + s);
+    };
+    const place = s => {
+      state = s;
+      showState(s);
+      sheet.style.height = '';
+      sheet.style.maxHeight = '';
+      grab.setAttribute('aria-label', s === 'split' ? 'Map and list. Tap for full list.' :
+        s === 'list' ? 'Full list. Tap to go back to the map and list.' : 'Full map. Tap to go back to the map and list.');
       map.invalidateSize();
+    };
+    // Heights of the three positions, in pixels.
+    const anchors = () => {
+      const top = mod.getBoundingClientRect().height;
+      return { list: top, split: top * 0.48, map: grab.getBoundingClientRect().height + 2 };
     };
     grab.addEventListener('pointerdown', e => {
       dragging = true; moved = false;
-      startY = e.clientY; startH = sheet.getBoundingClientRect().height;
-      grab.setPointerCapture(e.pointerId);
+      startY = e.clientY;
+      startH = sheet.getBoundingClientRect().height;
+      try { grab.setPointerCapture(e.pointerId); } catch (err) { /* not needed */ }
     });
     grab.addEventListener('pointermove', e => {
       if (!dragging) return;
       const dy = e.clientY - startY;
       if (!moved && Math.abs(dy) < 6) return;
+      if (!moved) showState('split');   // show the list while it is being dragged
       moved = true;
-      const top = mod.getBoundingClientRect().height;
-      const h = Math.max(70, Math.min(top, startH - dy));
-      mod.classList.remove('list-full');
-      sheet.style.maxHeight = h + 'px';
+      const an = anchors();
+      sheet.style.maxHeight = 'none';
+      sheet.style.height = Math.max(an.map, Math.min(an.list, startH - dy)) + 'px';
+      map.invalidateSize();
     });
     const release = () => {
       if (!dragging) return;
       dragging = false;
       if (!moved) return;   // a tap: the click handler does the work
       justDragged = true;
-      const h = sheet.getBoundingClientRect().height, top = mod.getBoundingClientRect().height;
-      sheet.style.maxHeight = '';
-      setFull(h > top * 0.7);   // dragged most of the way up: the list fills the screen
+      const h = sheet.getBoundingClientRect().height, an = anchors();
+      const dList = Math.abs(h - an.list), dSplit = Math.abs(h - an.split), dMap = Math.abs(h - an.map);
+      place(dList <= dSplit && dList <= dMap ? 'list' : (dMap <= dSplit ? 'map' : 'split'));
     };
     grab.addEventListener('pointerup', release);
     grab.addEventListener('pointercancel', release);
     grab.addEventListener('click', () => {
       if (justDragged) { justDragged = false; return; }
-      setFull(!mod.classList.contains('list-full'));
+      place(state === 'split' ? 'list' : 'split');
     });
   }
   new ResizeObserver(() => map.invalidateSize()).observe($(id));
