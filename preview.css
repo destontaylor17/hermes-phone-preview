@@ -143,3 +143,6 @@ html.dark .basemap { background: #1b2430; color: #e4eaf3; border-color: #4a5d78;
 .sync-ind svg { display: block; }
 .sync-ind.spin svg { animation: hermes-spin 1s linear infinite; }
 @keyframes hermes-spin { to { transform: rotate(360deg); } }
+
+/* Work order bar: search row, filter row, full-width New button */
+#newBtn { width: 100%; }

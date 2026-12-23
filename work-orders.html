@@ -11,7 +11,7 @@
 <script src="preview-theme.js?v=10"></script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="preview.css?v=18">
+<link rel="stylesheet" href="preview.css?v=19">
 </head>
 <body>
 <div class="module">
@@ -25,18 +25,22 @@
   <div class="sheet">
     <button type="button" class="grab" id="grab" aria-label="Make the list taller or shorter" aria-expanded="false"></button>
     <div class="tools">
+      <input id="search" placeholder="Search WO, title, intersection, agency, notes" aria-label="Search work orders">
+    </div>
+    <div class="tools">
       <select id="status" aria-label="Status"></select>
       <select id="agency" aria-label="Agency">
         <option value="">All agencies</option>
-        <option value="1">1 - Escambia County</option>
-        <option value="2">2 - City of Pensacola</option>
-        <option value="3">3 - City of Gulf Breeze</option>
-        <option value="4">4 - Santa Rosa</option>
-        <option value="5">5 - City of Milton</option>
+        <option value="1">Escambia County</option>
+        <option value="2">City of Pensacola</option>
+        <option value="3">City of Gulf Breeze</option>
+        <option value="4">Santa Rosa</option>
+        <option value="5">City of Milton</option>
         <option value="unassigned">Not yet assigned</option>
       </select>
-      <input id="search" placeholder="Search" aria-label="Search work orders">
-      <button type="button" class="gold" id="newBtn">+ New</button>
+    </div>
+    <div class="tools">
+      <button type="button" class="gold" id="newBtn">+ New work order</button>
     </div>
     <div id="chips" class="chips"></div>
     <div id="list" class="list"></div>
@@ -44,7 +48,7 @@
 </div>
 <div id="detail" class="detail"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="preview.js?v=18"></script>
+<script src="preview.js?v=19"></script>
 <script>initWorkOrders();</script>
 </body>
 </html>

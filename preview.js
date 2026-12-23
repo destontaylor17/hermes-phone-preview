@@ -78,6 +78,18 @@ function agencyMatch(agency) {
   return v === 'unassigned' ? !agency : agency === v;
 }
 
+// Agency names shown next to each intersection (sample data).
+const AGENCY_NAMES = { '1': 'Escambia County', '2': 'City of Pensacola', '3': 'City of Gulf Breeze', '4': 'Santa Rosa', '5': 'City of Milton' };
+const agencyName = agency => AGENCY_NAMES[agency] || 'Not yet assigned';
+
+// Work order search: matches anything in the order (number, title, text, people, intersection, agency, history).
+function woSearchText(o) {
+  const s = siteOf(o.site) || {};
+  const history = (o.events || []).map(e => [e.by, e.action, e.detail].join(' '));
+  return [o.number, o.title, o.description, o.category, o.priority, o.status, o.assigned, o.by, o.resolution,
+    s.name, s.id, agencyName(s.agency), ...history].filter(Boolean).join(' ').toLowerCase();
+}
+
 let toastTimer = null;
 function notify(msg, isErr) {
   const old = $('toast');
@@ -587,6 +599,7 @@ function initWorkOrders() {
       h('div', { class: 'txt' },
         h('div', { class: 'r1' }, h('span', { class: 't' }, o.number + '  ' + o.title), badge(o.priority, prioClass(o.priority))),
         h('div', { class: 's' }, siteOf(o.site).name + ' · ' + o.category),
+        h('div', { class: 's' }, agencyName(siteOf(o.site).agency)),
         h('div', { class: 's' }, badge(o.status, statusClass(o.status)), ' ', o.assigned ? 'Assigned: ' + o.assigned : 'Unassigned',
           isOverdue(o) && h('strong', { class: 'late' }, ' · OVERDUE'))));
   }
@@ -620,7 +633,7 @@ function initWorkOrders() {
       (f.status === '' || (f.status === 'open' ? isOpen(o) : o.status === f.status)) &&
       (!f.mine || o.assigned === ME) && (!f.overdue || isOverdue(o)) && (!f.critical || o.priority === 'Critical') &&
       agencyMatch((siteOf(o.site) || {}).agency) &&
-      (!q || (o.number + ' ' + o.title + ' ' + o.description).toLowerCase().includes(q)))
+      (!q || woSearchText(o).includes(q)))
       .sort((a, b) => b.id - a.id);
     $('list').replaceChildren(h('div', { class: 'small count' }, items.length + ' work order(s)'), ...items.map(row));
     SITES.forEach(s => {
@@ -749,7 +762,8 @@ function initWorkOrders() {
     };
     const note = h('textarea', { rows: 2, placeholder: 'Add an update, site visit, or finding' });
     openDetail(o.number, heading,
-      h('div', { class: 'small' }, s.name + ' · opened by ' + o.by + ' ' + when(o.at)), tags,
+      h('div', { class: 'small' }, s.name), h('div', { class: 'small' }, agencyName(s.agency)),
+      h('div', { class: 'small' }, 'Opened by ' + o.by + ' ' + when(o.at)), tags,
       h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', {}, 'Details'), unsaved),
         field('Title', i.title),
         h('div', { class: 'fields' }, field('Status', i.status), field('Priority', i.priority), field('Category', i.category),
@@ -1023,7 +1037,7 @@ function initAssets() {
 
     drawVersions();
     openDetail(s.name, vbar,
-      h('div', { class: 'small idline' }, 'Site ID ' + s.id + '  |  ' + s.lat.toFixed(6) + ', ' + s.lon.toFixed(6)),
+      h('div', { class: 'small idline' }, agencyName(s.agency) + '  |  Intersection ID ' + s.id + '  |  ' + s.lat.toFixed(6) + ', ' + s.lon.toFixed(6)),
       cards,
       addArea,
       h('div', { class: 'panel' }, h('h3', {}, 'Overall Notes'), notesBlock(OVERALL, 'this intersection'),
@@ -1045,7 +1059,7 @@ function initAssets() {
         onclick: () => { map.setView([s.lat, s.lon], 16); showSite(s); } },
       h('div', { class: 'sig' }, h('i', { class: 'r' }), h('i', { class: 'y' }), h('i', { class: 'g' })),
       h('div', { class: 'txt' }, h('div', { class: 't' }, s.name),
-        h('div', { class: 's' }, 'ID ' + s.id + ' · v' + state.sites[s.id].version + ' · last edit ' + lastEdit(state.sites[s.id]))))));
+        h('div', { class: 's' }, 'Intersection ID ' + s.id + ' · v' + state.sites[s.id].version + ' · last edit ' + lastEdit(state.sites[s.id]))))));
   }
 
   $('search').oninput = render;
