@@ -353,8 +353,9 @@ async function openCamera(siteName, useCameraApp, onPhoto) {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch (e) {
-    notify('The camera was not allowed here. Tap "Use phone camera app" instead.', true);
-    return;
+    // Camera not allowed here: open the phone's own camera app instead.
+    notify('The camera was not allowed, so the phone camera app will open instead.', true);
+    return useCameraApp();
   }
   const video = h('video', { autoplay: '', playsinline: '', muted: '' });
   video.muted = true;
@@ -477,9 +478,7 @@ function photoBlock(owner, siteName, opts) {
     !opts.readOnly && h('div', { class: 'upload' }, field('Caption', cap),
       h('button', { class: 'gold wide', type: 'button',
         onclick: () => openCamera(siteName, () => camInput.click(), (blob, at) => add(blob, camName(at))) }, 'Take photo'),
-      h('div', { class: 'two' },
-        h('button', { class: 'alt', type: 'button', onclick: () => camInput.click() }, 'Use phone camera app'),
-        h('button', { class: 'alt', type: 'button', onclick: () => picker.click() }, opts.pdf ? 'Choose photo or PDF' : 'Choose a photo')),
+      h('button', { class: 'alt wide', type: 'button', onclick: () => picker.click() }, opts.pdf ? 'Choose photo or PDF' : 'Choose a photo'),
       camInput, picker));
 }
 
