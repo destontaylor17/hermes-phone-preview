@@ -353,9 +353,8 @@ async function openCamera(siteName, useCameraApp, onPhoto) {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch (e) {
-    // Camera not allowed here: open the phone's own camera app instead.
-    notify('The camera was not allowed, so the phone camera app will open instead.', true);
-    return useCameraApp();
+    notify('Camera access is blocked. To take pictures here, try again and click Allow.', true);
+    return;
   }
   const video = h('video', { autoplay: '', playsinline: '', muted: '' });
   video.muted = true;
