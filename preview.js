@@ -3,11 +3,13 @@
 
 // ---------- Sample data ----------
 
+// agency: sample data only. The sample IDs do not follow the real prefix rule, so each one gets a set agency.
+// '' = not yet assigned (flagged).
 const SITES = [
-  { id: '000001', name: 'Sample Intersection A', lat: 30.4213, lon: -87.2169 },
-  { id: '000002', name: 'Sample Intersection B', lat: 30.4302, lon: -87.2051 },
-  { id: '000003', name: 'Sample Intersection C', lat: 30.4105, lon: -87.2290 },
-  { id: '000004', name: 'Sample Intersection D', lat: 30.4380, lon: -87.2240 },
+  { id: '000001', name: 'Sample Intersection A', lat: 30.4213, lon: -87.2169, agency: '1' },
+  { id: '000002', name: 'Sample Intersection B', lat: 30.4302, lon: -87.2051, agency: '2' },
+  { id: '000003', name: 'Sample Intersection C', lat: 30.4105, lon: -87.2290, agency: '4' },
+  { id: '000004', name: 'Sample Intersection D', lat: 30.4380, lon: -87.2240, agency: '' },
 ];
 const ME = 'Sample Tech A';
 const PEOPLE = ['Sample Tech A', 'Sample Tech B', 'Sample Tech C'];
@@ -67,6 +69,14 @@ const stampText = d => isoDay(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMi
 const when = iso => stampText(new Date(iso)).slice(0, 16);
 const shortDate = iso => new Date(iso).toLocaleDateString();
 const siteOf = id => SITES.find(s => s.id === id);
+
+// Agency dropdown (id="agency", on the list pages): "" = all, "unassigned" = not yet assigned, else the agency digit.
+function agencyMatch(agency) {
+  const el = $('agency');
+  const v = el ? el.value : '';
+  if (!v) return true;
+  return v === 'unassigned' ? !agency : agency === v;
+}
 
 let toastTimer = null;
 function notify(msg, isErr) {
@@ -609,6 +619,7 @@ function initWorkOrders() {
     const items = live().filter(o =>
       (f.status === '' || (f.status === 'open' ? isOpen(o) : o.status === f.status)) &&
       (!f.mine || o.assigned === ME) && (!f.overdue || isOverdue(o)) && (!f.critical || o.priority === 'Critical') &&
+      agencyMatch((siteOf(o.site) || {}).agency) &&
       (!q || (o.number + ' ' + o.title + ' ' + o.description).toLowerCase().includes(q)))
       .sort((a, b) => b.id - a.id);
     $('list').replaceChildren(h('div', { class: 'small count' }, items.length + ' work order(s)'), ...items.map(row));
@@ -774,6 +785,7 @@ function initWorkOrders() {
   }
 
   $('status').onchange = () => { f.status = $('status').value; f.mine = f.overdue = f.critical = false; render(); };
+  $('agency').onchange = render;
   $('search').oninput = render;
   $('newBtn').onclick = showNew;
   onDetailClosed = render;
@@ -1026,7 +1038,7 @@ function initAssets() {
 
   function render() {
     const q = $('search').value.trim().toLowerCase();
-    const hits = SITES.filter(s => !q || s.name.toLowerCase().includes(q) || s.id.includes(q));
+    const hits = SITES.filter(s => agencyMatch(s.agency) && (!q || s.name.toLowerCase().includes(q) || s.id.includes(q)));
     layer.clearLayers();
     hits.forEach(s => L.marker([s.lat, s.lon], { icon, title: s.name }).on('click', () => showSite(s)).addTo(layer));
     $('list').replaceChildren(...hits.map(s => h('div', { class: 'item', role: 'button', tabindex: '0',
@@ -1037,6 +1049,7 @@ function initAssets() {
   }
 
   $('search').oninput = render;
+  $('agency').onchange = render;
   onDetailClosed = render;
   render();
 }
