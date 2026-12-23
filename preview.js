@@ -345,17 +345,6 @@ function fileToJpeg(file, stamp) {
   });
 }
 
-// What to tell the person when the camera is not allowed. If the browser remembers a Block,
-// it will not show the prompt again, so the person must change the setting in the browser.
-async function cameraBlockedMessage() {
-  let state = 'prompt';
-  try { state = (await navigator.permissions.query({ name: 'camera' })).state; } catch (e) { /* not supported */ }
-  if (state === 'denied') {
-    return 'Camera is blocked for this site. Tap the camera or lock icon in the address bar, set Camera to Allow, then tap Take photo.';
-  }
-  return 'Camera access was not allowed. Tap Take photo again and click Allow.';
-}
-
 // Live camera. If the browser will not allow it, the phone's own camera app opens instead.
 async function openCamera(siteName, useCameraApp, onPhoto) {
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext)) return useCameraApp();
@@ -364,8 +353,8 @@ async function openCamera(siteName, useCameraApp, onPhoto) {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch (e) {
-    notify(await cameraBlockedMessage(), true);
-    return;
+    // Camera blocked in this browser: open the phone's own camera with no message.
+    return useCameraApp();
   }
   const video = h('video', { autoplay: '', playsinline: '', muted: '' });
   video.muted = true;
